@@ -1,7 +1,7 @@
 ---
 spec_id: 001-persistent-tasks-and-web-task-board
 title: Persistent tasks and web task board
-status: draft
+status: approved
 priority: P1
 shape: gitops-app
 ---
@@ -72,3 +72,4 @@ As a taskboard user, I want to create a task with a title and an optional due da
 - 2026-11-30 created
 - 2026-11-30 priority P1 proposed: P1: normal bug or feature
 - 2026-11-30 amended: open question on login answered (no login in any environment for now; login is a later spec); recorded as A9 and in Non-goals
+- 2026-11-30 approved
