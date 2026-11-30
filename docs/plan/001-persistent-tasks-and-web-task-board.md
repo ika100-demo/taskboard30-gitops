@@ -3,65 +3,116 @@ plan_id: 001-persistent-tasks-and-web-task-board
 spec: 001-persistent-tasks-and-web-task-board
 feature: Keep tasks in Postgres and give the web UI a task board that lists and creates tasks
 gitops_app: ika100-demo/taskboard30-gitops
-status: draft
+status: completed
 repos:
-  - id: taskboard30-gitops
-    shape: gitops-app
-    summary: Postgres for the Task API and the Task API's address for the board
-    acs: [AC-001.1, AC-001.3]
-    order: before-merge
-    gitops:
-      - {resource: postgres, type: database}
-      - {uses: postgres, component: taskboard30-api}
-      - {env: {API_URL: 'http://taskboard30-api'}, component: taskboard30-web}
-    depends_on: []
-    done: false
-  - id: taskboard30-api
-    shape: service-python
-    summary: Persist tasks in Postgres
-    acs: [AC-001.1, AC-001.2, AC-001.3, AC-001.5, AC-001.6, AC-001.8]
-    criteria:
-      - "Given tasks A, B and C were created through `POST /tasks` on one app instance, when the app restarts or a second app instance connected to the same database sends `GET /tasks`, then the response is `200` with all three, each with the `id`, `title` and `due_date` returned on creation, oldest first (system AC-001.1, AC-001.3) (replaces AC-001.7)"
-      - "Given the service is running, when a client sends `POST /tasks` with `{\"title\": \"Buy milk\", \"due_date\": \"2026-12-24\"}` or only `{\"title\": \"Buy milk\"}`, then the response is `201` with the stored task (`due_date` `\"2026-12-24\"` or `null`) and a following `GET /tasks` from any instance lists it last (system AC-001.5)"
-      - "Given the database cannot be reached, when a client sends `POST /tasks` or `GET /tasks`, then within 5 seconds the response is `503` with `{\"detail\": \"Task storage is unavailable\"}` while `/health` and `/ready` keep answering `200`, and once the database is reachable again `GET /tasks` lists every task created before and none of the failed requests (system AC-001.2)"
-      - "Given the service is running, when a client sends `POST /tasks` with `title` missing, `null`, empty or only whitespace, then the response is `422` whose `detail` list holds an item with `loc` `[\"body\", \"title\"]`, `type` `title-required` and `msg` `Title is required`, and no task is stored (system AC-001.6)"
-      - "Given the service is running, when a client sends `POST /tasks` with a `title` of 201 characters, then the response is `422` whose `detail` list holds an item with `loc` `[\"body\", \"title\"]`, `type` `title-max` and `msg` `Title can have at most 200 characters`, a title of exactly 200 characters is accepted, and no task is stored for the rejected one (system AC-001.6)"
-      - "Given 999 tasks are stored, when two app instances on the same database each receive a valid `POST /tasks` at the same time, then exactly one answers `201`, the other `507` with `{\"detail\": \"Task limit of 1000 reached\"}`, and `GET /tasks` returns exactly 1000 tasks (system AC-001.8)"
-    arguments: |
-      Connection settings come only from the platform's DATABASE_URL (PG* also set); no credentials in the repo.
-      The app starts and stays ready while the database is down (schema created idempotently on first use or at start with retry),
-      so that clients get the contract's 503 and not a gateway error. Creation order is a database sequence, not a timestamp.
-      The limit check and the insert run in one transaction under a lock shared by all instances.
-    depends_on: []
-    done: false
-  - id: taskboard30-web
-    shape: web-nextjs
-    summary: Task board start page that lists and creates tasks
-    acs: [AC-001.3, AC-001.4, AC-001.5, AC-001.6, AC-001.7, AC-001.8]
-    criteria:
-      - "Given `GET {API_URL}/tasks` answers `200` with tasks, when a person opens the start page, then the page lists every task in the API's order with its title and its due date as `YYYY-MM-DD`, or `No due date` when `due_date` is `null` (system AC-001.3)"
-      - "Given `GET {API_URL}/tasks` answers `200` with `[]`, when a person opens the start page, then the page shows `No tasks yet` and the create form with a title field, a date field and a submit button (system AC-001.4)"
-      - "Given the board is open, when a person enters `Buy milk`, picks 2026-12-24 (or leaves the date empty) and submits, then the board sends `POST {API_URL}/tasks` with `{\"title\": \"Buy milk\", \"due_date\": \"2026-12-24\"}` (or `\"due_date\": null`), and on `201` the returned task appears last in the list without leaving the page and both fields are empty again (system AC-001.5)"
-      - "Given the board is open, when a person submits an empty title, a title of only spaces or one longer than 200 characters, then no request is sent, the title field shows `Title is required` or `Title can have at most 200 characters`, and the entered values stay (system AC-001.6)"
-      - "Given the board is open, when the API answers `POST /tasks` with `422`, then each `detail` item's `msg` is shown next to the field its `loc` ends with (`title` or `due_date`), the entered values stay and the list is unchanged (system AC-001.6)"
-      - "Given `GET {API_URL}/tasks` fails (no connection, no answer within 5 seconds, or any status but `200`), when a person opens the start page, then the page shows `Tasks could not be loaded. Please try again later.` instead of the list (system AC-001.7)"
-      - "Given the board is open, when `POST {API_URL}/tasks` fails (no connection, no answer within 5 seconds, `503` or any status the contract does not list), then the page shows `The task could not be saved. Please try again later.` and keeps the entered values (system AC-001.7)"
-      - "Given the board is open, when `POST {API_URL}/tasks` answers `507`, then the page shows `The task limit of 1000 is reached.`, keeps the entered values and the list is unchanged (system AC-001.8)"
-    arguments: |
-      API_URL is a server-side setting (cluster-internal address): the page loads the list on the server and the form submits
-      through a server action or route handler; never a NEXT_PUBLIC_ variable. Document API_URL in docs/env-vars.md.
-      Keep a read-only @smoke test (the start page loads and shows the list or "No tasks yet").
-    depends_on: []
-    done: false
+- id: taskboard30-gitops
+  shape: gitops-app
+  summary: Postgres for the Task API and the Task API's address for the board
+  acs:
+  - AC-001.1
+  - AC-001.3
+  order: before-merge
+  gitops:
+  - resource: postgres
+    type: database
+  - uses: postgres
+    component: taskboard30-api
+  - env:
+      API_URL: http://taskboard30-api
+    component: taskboard30-web
+  depends_on: []
+  done: true
+- id: taskboard30-api
+  shape: service-python
+  summary: Persist tasks in Postgres
+  acs:
+  - AC-001.1
+  - AC-001.2
+  - AC-001.3
+  - AC-001.5
+  - AC-001.6
+  - AC-001.8
+  criteria:
+  - Given tasks A, B and C were created through `POST /tasks` on one app instance, when the app restarts
+    or a second app instance connected to the same database sends `GET /tasks`, then the response is `200`
+    with all three, each with the `id`, `title` and `due_date` returned on creation, oldest first (system
+    AC-001.1, AC-001.3) (replaces AC-001.7)
+  - 'Given the service is running, when a client sends `POST /tasks` with `{"title": "Buy milk", "due_date":
+    "2026-12-24"}` or only `{"title": "Buy milk"}`, then the response is `201` with the stored task (`due_date`
+    `"2026-12-24"` or `null`) and a following `GET /tasks` from any instance lists it last (system AC-001.5)'
+  - 'Given the database cannot be reached, when a client sends `POST /tasks` or `GET /tasks`, then within
+    5 seconds the response is `503` with `{"detail": "Task storage is unavailable"}` while `/health` and
+    `/ready` keep answering `200`, and once the database is reachable again `GET /tasks` lists every task
+    created before and none of the failed requests (system AC-001.2)'
+  - Given the service is running, when a client sends `POST /tasks` with `title` missing, `null`, empty
+    or only whitespace, then the response is `422` whose `detail` list holds an item with `loc` `["body",
+    "title"]`, `type` `title-required` and `msg` `Title is required`, and no task is stored (system AC-001.6)
+  - Given the service is running, when a client sends `POST /tasks` with a `title` of 201 characters,
+    then the response is `422` whose `detail` list holds an item with `loc` `["body", "title"]`, `type`
+    `title-max` and `msg` `Title can have at most 200 characters`, a title of exactly 200 characters is
+    accepted, and no task is stored for the rejected one (system AC-001.6)
+  - 'Given 999 tasks are stored, when two app instances on the same database each receive a valid `POST
+    /tasks` at the same time, then exactly one answers `201`, the other `507` with `{"detail": "Task limit
+    of 1000 reached"}`, and `GET /tasks` returns exactly 1000 tasks (system AC-001.8)'
+  arguments: |
+    Connection settings come only from the platform's DATABASE_URL (PG* also set); no credentials in the repo.
+    The app starts and stays ready while the database is down (schema created idempotently on first use or at start with retry),
+    so that clients get the contract's 503 and not a gateway error. Creation order is a database sequence, not a timestamp.
+    The limit check and the insert run in one transaction under a lock shared by all instances.
+  depends_on: []
+  done: true
+- id: taskboard30-web
+  shape: web-nextjs
+  summary: Task board start page that lists and creates tasks
+  acs:
+  - AC-001.3
+  - AC-001.4
+  - AC-001.5
+  - AC-001.6
+  - AC-001.7
+  - AC-001.8
+  criteria:
+  - Given `GET {API_URL}/tasks` answers `200` with tasks, when a person opens the start page, then the
+    page lists every task in the API's order with its title and its due date as `YYYY-MM-DD`, or `No due
+    date` when `due_date` is `null` (system AC-001.3)
+  - Given `GET {API_URL}/tasks` answers `200` with `[]`, when a person opens the start page, then the
+    page shows `No tasks yet` and the create form with a title field, a date field and a submit button
+    (system AC-001.4)
+  - 'Given the board is open, when a person enters `Buy milk`, picks 2026-12-24 (or leaves the date empty)
+    and submits, then the board sends `POST {API_URL}/tasks` with `{"title": "Buy milk", "due_date": "2026-12-24"}`
+    (or `"due_date": null`), and on `201` the returned task appears last in the list without leaving the
+    page and both fields are empty again (system AC-001.5)'
+  - Given the board is open, when a person submits an empty title, a title of only spaces or one longer
+    than 200 characters, then no request is sent, the title field shows `Title is required` or `Title
+    can have at most 200 characters`, and the entered values stay (system AC-001.6)
+  - Given the board is open, when the API answers `POST /tasks` with `422`, then each `detail` item's
+    `msg` is shown next to the field its `loc` ends with (`title` or `due_date`), the entered values stay
+    and the list is unchanged (system AC-001.6)
+  - Given `GET {API_URL}/tasks` fails (no connection, no answer within 5 seconds, or any status but `200`),
+    when a person opens the start page, then the page shows `Tasks could not be loaded. Please try again
+    later.` instead of the list (system AC-001.7)
+  - Given the board is open, when `POST {API_URL}/tasks` fails (no connection, no answer within 5 seconds,
+    `503` or any status the contract does not list), then the page shows `The task could not be saved.
+    Please try again later.` and keeps the entered values (system AC-001.7)
+  - Given the board is open, when `POST {API_URL}/tasks` answers `507`, then the page shows `The task
+    limit of 1000 is reached.`, keeps the entered values and the list is unchanged (system AC-001.8)
+  arguments: |
+    API_URL is a server-side setting (cluster-internal address): the page loads the list on the server and the form submits
+    through a server action or route handler; never a NEXT_PUBLIC_ variable. Document API_URL in docs/env-vars.md.
+    Keep a read-only @smoke test (the start page loads and shows the list or "No tasks yet").
+  depends_on: []
+  done: true
 gitops_pin:
-  - service: taskboard30-api
-    overlay: dev
-    apply_after: taskboard30-api
-    note: the persistent API goes to dev as soon as it merges; Postgres and its DATABASE_URL are already there from the gitops entry
-  - service: taskboard30-web
-    overlay: dev
-    apply_after: merge_of_all
-    note: the board's error and 503 handling is verified against the persistent API, so it lands after both merged
+- service: taskboard30-api
+  overlay: dev
+  apply_after: taskboard30-api
+  note: the persistent API goes to dev as soon as it merges; Postgres and its DATABASE_URL are already
+    there from the gitops entry
+- service: taskboard30-web
+  overlay: dev
+  apply_after: merge_of_all
+  note: the board's error and 503 handling is verified against the persistent API, so it lands after both
+    merged
 ---
 
 ## Decomposition
