@@ -38,7 +38,7 @@ As a taskboard user, I want to create a task with a title and an optional due da
 
 - Updating, completing, deleting or reading a single task, in the API or on the board.
 - Filtering, sorting options or paging of the list.
-- Users, login or ownership of tasks.
+- Users, login or ownership of tasks: anyone who can open the task board or reach the Task API may see and create tasks, in dev, staging and prod; login is a later spec.
 - Moving tasks that exist in memory at the switch-over into the database (they are lost on every restart today anyway).
 - Live updates of the board when someone else creates a task; a page reload shows them.
 - Backups and restore of the task database.
@@ -53,6 +53,7 @@ As a taskboard user, I want to create a task with a title and an optional due da
 - **A6** The board shows due dates as `YYYY-MM-DD`, the form the API uses (other option: a localised date like "24 Dec 2026"; affects AC-001.3, AC-001.5).
 - **A7** User-facing texts on the board are in English, worded as in the criteria (other option: other wording or language; affects AC-001.4, AC-001.6, AC-001.7, AC-001.8).
 - **A8** Tasks in memory at the moment of the switch-over are not carried over (other option: a one-off copy; affects AC-001.1).
+- **A9** Seeing and creating persisted tasks, on the board and through the Task API, needs no login in any environment (dev, staging, prod); login is a later spec (affects AC-001.1, AC-001.3, AC-001.5) (decided by the user 2026-11-30).
 
 ## Notes for the architect
 
@@ -62,7 +63,7 @@ As a taskboard user, I want to create a task with a title and an optional due da
 
 ## Open questions
 
-- Persisted tasks become visible to and creatable by anyone who can open the task board or reach the Task API, without login, in every environment (dev, staging, prod). Is that acceptable? The Task API's spec 001 already decided "no authentication in any environment" for in-memory tasks. (suggested: yes, no login in any environment for now; a login is a later spec; affects AC-001.1, AC-001.3, AC-001.5)
+- ~~Persisted tasks become visible to and creatable by anyone who can open the task board or reach the Task API, without login, in every environment (dev, staging, prod). Is that acceptable? The Task API's spec 001 already decided "no authentication in any environment" for in-memory tasks. (suggested: yes, no login in any environment for now; a login is a later spec; affects AC-001.1, AC-001.3, AC-001.5)~~ Answered 2026-11-30: yes, no login in any environment for now; login is a later spec. Folded into Non-goals and A9.
 
 <!-- Priority levels (spec 196) for the product-manager's PRIORITY line: P0 an outage, data loss, a security problem, or something that blocks all other work; P1 a normal bug or feature; the fallback when nothing signals urgency; P2 cosmetic, a convenience, or something with an easy workaround. A reason is "P<n>: <phrase>", one of: P0: outage, data loss, security problem, blocks all other work; P1: normal bug or feature; P2: cosmetic, convenience, easy workaround. -->
 
@@ -70,3 +71,4 @@ As a taskboard user, I want to create a task with a title and an optional due da
 
 - 2026-11-30 created
 - 2026-11-30 priority P1 proposed: P1: normal bug or feature
+- 2026-11-30 amended: open question on login answered (no login in any environment for now; login is a later spec); recorded as A9 and in Non-goals
