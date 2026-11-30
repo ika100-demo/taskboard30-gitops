@@ -31,6 +31,16 @@ spec:
           value: http://taskboard30-api
         - name: NODE_ENV
           value: production
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://otel-collector:4318
+        - name: OTEL_EXPORTER_OTLP_PROTOCOL
+          value: http/protobuf
+        - name: OTEL_RESOURCE_ATTRIBUTES
+          value: service.namespace=taskboard30,deployment.environment=dev
+        - name: OTEL_SDK_DISABLED
+          value: 'false'
+        - name: OTEL_SERVICE_NAME
+          value: taskboard30-web
         - name: PORT
           value: '3000'
         resources:
